@@ -381,6 +381,10 @@ void body::parseImpl(
 		m_contents = make_shared <streamContentHandler>(contentStream, length, enc);
 	}
 
+	if (!boundary.empty()) {
+		m_boundary = boundary;
+  }
+        
 	setParsedBounds(position, end);
 
 	if (newPosition) {
@@ -439,8 +443,7 @@ void body::generateImpl(
 
 		if (!m_part) {
 
-			boundary = generateRandomBoundaryString();
-
+      boundary = m_boundary.empty() ? generateRandomBoundaryString() : m_boundary;
 		} else {
 
 			// Use current boundary string, if specified. If no "Content-Type" field is
@@ -457,13 +460,13 @@ void body::generateImpl(
 				} else {
 
 					// No boundary string specified
-					boundary = generateRandomBoundaryString();
+					boundary = m_boundary.empty() ? generateRandomBoundaryString() : m_boundary;
 				}
 
 			} else {
 
 				// No Content-Type (and no boundary string specified)
-				boundary = generateRandomBoundaryString();
+				boundary = m_boundary.empty() ? generateRandomBoundaryString() : m_boundary;
 			}
 		}
 
