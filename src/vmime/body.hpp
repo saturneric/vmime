@@ -311,7 +311,7 @@ private:
 
 	shared_ptr <const contentHandler> m_contents;
 
-	bodyPart* m_part;
+	bodyPart* m_part = nullptr;
 
 	std::vector <shared_ptr <bodyPart> > m_parts;
 
