@@ -40,6 +40,14 @@
 #include "vmime/net/messageSet.hpp"
 
 
+// <windows.h> (pulled in by winsock2.h) defines TEXT as a macro, which
+// mangles the IMAP SEARCH key of the same name declared below. vmime never
+// uses the Windows macro, so drop it here.
+#ifdef TEXT
+#	undef TEXT
+#endif
+
+
 namespace vmime {
 namespace net {
 namespace imap {
