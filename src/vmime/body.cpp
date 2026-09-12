@@ -121,6 +121,27 @@ size_t body::findNextBoundaryPosition(
 }
 
 
+namespace {
+
+/** Nesting depth of a part, counted by walking to the root.
+  *
+  * A multipart body is parsed by recursion, so this is also the current stack
+  * depth. Bounded by the caller's limit, which is what makes the walk cheap.
+  */
+size_t nestingDepthOf(const bodyPart* part) {
+
+	size_t depth = 0;
+
+	for (const bodyPart* p = part; p != NULL; p = p->getParentPart()) {
+		++depth;
+	}
+
+	return depth;
+}
+
+} // unnamed namespace
+
+
 void body::parseImpl(
 	parsingContext& ctx,
 	const shared_ptr <utility::parserInputStreamAdapter>& parser,
@@ -130,6 +151,8 @@ void body::parseImpl(
 ) {
 
 	removeAllParts();
+
+	const size_t maxDepth = ctx.getMaxNestingDepth();
 
 	m_prologText.clear();
 	m_epilogText.clear();
@@ -315,7 +338,19 @@ void body::parseImpl(
 					std::swap(partStart, partEnd);
 				}
 
-				part->parse(ctx, parser, partStart, partEnd, NULL);
+				// Depth is stack depth here: descending without a bound lets a
+				// small crafted message exhaust the stack and kill the process,
+				// and a message must be parsed before anything can say whether
+				// it is trustworthy. Over the limit the part is kept, with its
+				// bounds, but not descended into.
+				if (maxDepth != 0 && nestingDepthOf(m_part) >= maxDepth) {
+
+					part->getBody()->setParsedBounds(partStart, partEnd);
+
+				} else {
+
+					part->parse(ctx, parser, partStart, partEnd, NULL);
+				}
 
 				m_parts.push_back(part);
 			}
@@ -335,10 +370,19 @@ void body::parseImpl(
 
 			shared_ptr <bodyPart> part = m_part->createChildPart();
 
-			try {
-				part->parse(ctx, parser, partStart, end);
-			} catch (std::exception&) {
-				throw;
+			// See above: the same bound applies to the recovery path, which is
+			// the one a malformed message is most likely to take.
+			if (maxDepth != 0 && nestingDepthOf(m_part) >= maxDepth) {
+
+				part->getBody()->setParsedBounds(partStart, end);
+
+			} else {
+
+				try {
+					part->parse(ctx, parser, partStart, end);
+				} catch (std::exception&) {
+					throw;
+				}
 			}
 
 			m_parts.push_back(part);

@@ -35,7 +35,8 @@ parsingContext::parsingContext()
 
 parsingContext::parsingContext(const parsingContext& ctx)
 	: context(ctx),
-	  m_headerParseErrorRecovery(vmime::headerParseRecoveryMethod::SKIP_LINE) {
+	  m_headerParseErrorRecovery(vmime::headerParseRecoveryMethod::SKIP_LINE),
+	  m_maxNestingDepth(ctx.m_maxNestingDepth) {
 
 }
 
@@ -76,6 +77,18 @@ void parsingContext::setHeaderRecoveryNeeded(bool needed) {
 bool parsingContext::getUseMyHostname() const {
 
 	return m_useMyHostname;
+}
+
+
+size_t parsingContext::getMaxNestingDepth() const {
+
+	return m_maxNestingDepth;
+}
+
+
+void parsingContext::setMaxNestingDepth(const size_t depth) {
+
+	m_maxNestingDepth = depth;
 }
 
 

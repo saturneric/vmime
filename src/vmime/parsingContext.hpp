@@ -101,6 +101,26 @@ public:
 	  */
 	void setUseMyHostname(bool useMyHostname);
 
+	/** Returns the maximum MIME nesting depth this context will parse.
+	  *
+	  * A multipart body is parsed by recursion, so nesting depth is stack
+	  * depth: a message is a few hundred bytes per level, and a few thousand
+	  * levels exhausts the stack and terminates the process. Since a message
+	  * has to be parsed before anything can say whether it is trustworthy,
+	  * that is reachable from unauthenticated input.
+	  *
+	  * Parts deeper than this are left unparsed rather than descended into.
+	  *
+	  * @return the maximum nesting depth, or 0 for unlimited
+	  */
+	size_t getMaxNestingDepth() const;
+
+	/** Sets the maximum MIME nesting depth. See getMaxNestingDepth.
+	  *
+	  * @param depth maximum depth, or 0 for unlimited
+	  */
+	void setMaxNestingDepth(const size_t depth);
+
 protected:
 
 	headerParseRecoveryMethod::headerLineError m_headerParseErrorRecovery;
@@ -120,6 +140,11 @@ protected:
 	  *  for header fields when one is not present.
 	  */
 	bool m_useMyHostname{true};
+
+	/** Maximum MIME nesting depth; 0 means unlimited. See
+	  * getMaxNestingDepth().
+	  */
+	size_t m_maxNestingDepth{1024};
 };
 
 
