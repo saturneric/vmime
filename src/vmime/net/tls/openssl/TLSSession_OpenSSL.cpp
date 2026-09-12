@@ -83,6 +83,18 @@ TLSSession_OpenSSL::TLSSession_OpenSSL(
 	}
 
 	SSL_CTX_set_options(m_sslctx, SSL_OP_ALL | SSL_OP_NO_SSLv2);
+
+	// SSL_OP_NO_SSLv2 alone still leaves SSLv3 and TLS 1.0/1.1 reachable, so a
+	// permissive system OpenSSL configuration could negotiate a protocol that
+	// has been considered broken for years. Mail credentials travel over these
+	// sessions, so pin a floor of TLS 1.2 rather than inheriting whatever the
+	// host happens to allow.
+#if defined(SSL_CTX_set_min_proto_version) || OPENSSL_VERSION_NUMBER >= 0x10100000L
+	SSL_CTX_set_min_proto_version(m_sslctx, TLS1_2_VERSION);
+#else
+	SSL_CTX_set_options(m_sslctx, SSL_OP_NO_SSLv3 | SSL_OP_NO_TLSv1 | SSL_OP_NO_TLSv1_1);
+#endif
+
 	SSL_CTX_set_mode(m_sslctx, SSL_MODE_AUTO_RETRY);
 
 	ERR_clear_error();
