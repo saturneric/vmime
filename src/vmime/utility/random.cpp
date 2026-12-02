@@ -45,12 +45,24 @@ static unsigned int getRandomSeed() {
 
 unsigned int random::getNext() {
 
-	static unsigned int next = getRandomSeed();
+	// One generator per thread: a shared static was read and written by
+	// every thread without synchronization, a data race that could hand two
+	// threads the same value (and so the same MIME boundary).
+	//
+	// The state must lie in [1, 2^31 - 2]: 0 is a fixed point of the
+	// generator, and an unreduced 32-bit seed is outside its range.
+	static thread_local unsigned int next =
+		getRandomSeed() % 2147483646u + 1u;
 
 	// Park and Miller's minimal standard generator:
-	// xn+1 = (a * xn + b) mod c
 	// xn+1 = (16807 * xn) mod (2^31 - 1)
-	next = static_cast<unsigned int>((16807 * next) % 2147483647ul);
+	//
+	// In 64 bits: the product overflows 32, and an unsigned int multiply
+	// wrapped silently, which shortened the period enough for boundaries to
+	// repeat within a few thousand messages.
+	next = static_cast <unsigned int>(
+		(16807ull * static_cast <unsigned long long>(next)) % 2147483647ull
+	);
 	return next;
 }
 
